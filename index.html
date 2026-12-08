@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cane Ring Simulator</title>
-<meta name="claude:search" content="An interactive simulator of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. Like an assistive technology prototype demo or a wearable device mock-up.">
+<meta name="claude:search" content="An interactive simulator of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. A live mode uses the phone camera and on-device object detection to describe real surroundings. Like an assistive technology prototype demo or a wearable device mock-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -92,6 +92,13 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 .ol.dim{fill:var(--mut)}
 .oi{fill:var(--ink);font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central}
 .me{fill:var(--ink)}
+.fig video,.fig canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#camMsg{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);margin:0;padding:14px 16px;border-radius:12px;background:rgba(0,0,0,.75);color:#fff;text-align:center;max-width:none}
+body:not(.cam) #vid,body:not(.cam) #ov,body:not(.cam) #flipBtn,body:not(.cam) .camnote{display:none}
+body.cam #scene,body.cam #stepBtn,body.cam #walkBtn,body.cam #resetBtn{display:none}
+body.cam .fig{background:#000}
+.camnote{font-size:14px;color:var(--mut);margin:0}
+.route{grid-template-rows:auto 1fr auto}
 .canel{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.canebox{min-height:300px}}
 @media(max-width:420px){.gest{grid-template-columns:minmax(0,1fr)}}
@@ -152,12 +159,15 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
         <option value="campus">Campus sidewalk</option>
         <option value="hall">Building hallway</option>
         <option value="cross">Street crossing</option>
+        <option value="cam">Phone camera (live)</option>
       </select>
       <button id="stepBtn">Step forward</button>
       <button id="walkBtn" aria-pressed="false">Walk</button>
       <button id="resetBtn">Restart</button>
+      <button id="flipBtn">Switch camera</button>
     </div>
-    <div class="fig" id="fig"><svg id="scene" role="img" aria-label="Top-down view of the route ahead"></svg></div>
+    <div class="fig" id="fig"><svg id="scene" role="img" aria-label="Top-down view of the route ahead"></svg><video id="vid" playsinline muted></video><canvas id="ov" aria-hidden="true"></canvas><p id="camMsg" hidden></p></div>
+    <p class="hint camnote">Live detection runs on the phone. It recognizes common objects like people, chairs, bikes and cars, but not curbs or steps. Distances are rough estimates.</p>
   </section>
 </div>
 </div></div>
@@ -218,34 +228,6 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px}
   </div>
 </div></div>
 
-<style>
-.low{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:start}
-#log{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border-top:1px solid var(--line)}
-#log li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:15px}
-#log time{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-#log .q{color:var(--mut)}
-#log em{display:block;font-style:normal;font-size:13px;color:var(--mut)}
-.why3{display:grid;gap:14px}
-.why3 div{border-left:3px solid var(--red);padding-left:14px}
-.why3 b{display:block}
-.why3 p{font-size:15px;margin:2px 0 0}
-@media(max-width:760px){.low{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="band" style="padding-top:0"><div class="wrap low">
-  <section>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">What it sensed, and why it spoke</h2><button id="clearLog">Clear</button></div>
-    <p class="mut small" style="margin:6px 0 10px">The ring also notes when it chose to stay quiet, so you can review its choices later.</p>
-    <ol id="log" aria-label="Activity log"></ol>
-  </section>
-  <section class="why3">
-    <h2 style="margin:0">How this answers our critique</h2>
-    <div><b>Autonomy</b><p>The ring only suggests. It never pulls or steers like a motorized wheel. You choose when it talks: only when asked, only for close hazards, or a running description.</p></div>
-    <div><b>Transparency</b><p>It says how sure it is ("likely", "not sure") and what it can't sense, such as a walk signal. The log shows every detection, including the times it stayed quiet.</p></div>
-    <div><b>Discreet and good-looking</b><p>A slim band in a finish you choose, worn on the cane you already have. The light is off by default and the voice goes to an earbud, so nearby people don't hear it.</p></div>
-    <p class="mut small">Simulated detections for demo purposes only. No real sensing.</p>
-  </section>
-</div></div>
-
 <script>
 {
 const RANGE=5,AHEAD=3;
@@ -270,12 +252,13 @@ cross:{len:22,obs:[
 {at:7.5,lat:-.85,n:'Car stopped at the line',s:'Car',c:.7,tip:"I can't see the walk signal. Listen for traffic before you cross."},
 {at:8,lat:0,n:'Curb ramp',s:'Ramp',c:.85,tip:'It slopes down to the street.'},
 {at:18,lat:0,n:'Curb ramp up',s:'Ramp',c:.85,tip:'The sidewalk continues past it.'}]}};
-const MODES={ask:['Ask me','Stays quiet until you tap. Detections still go in the log.'],heads:['Heads-up','Speaks only when something is in your path within 3 meters. Things off to the side stay quiet.'],desc:['Describe','Describes each new thing within 5 meters, including landmarks off to the side.']};
+const MODES={ask:['Ask me','Stays quiet until you tap.'],heads:['Heads-up','Speaks only when something is in your path within 3 meters. Things off to the side stay quiet.'],desc:['Describe','Describes each new thing within 5 meters, including landmarks off to the side.']};
 const DET={brief:'A few words: what, how far, which side.',full:'Adds how sure it is and an optional suggestion.'};
 const FIN=[['Brushed silver','#c9cbcf'],['Gold','#d4a94a'],['Rose gold','#d99a86'],['Matte black','#3a3a3d'],['Sage','#8fa98a'],['Cobalt','#3e64c8']];
 const MODEC={ask:'#3e64c8',heads:'#e0a100',desc:'#1f9d55'};
+const INTRO={ask:"Ask me mode. I'll stay quiet until you tap.",heads:"Heads-up mode. I'll speak only for things in your path.",desc:"Describe mode. I'll describe everything nearby."};
 
-const S={on:true,mode:'ask',det:'full',out:'voice',rate:1.1,fin:FIN[0][1],finN:FIN[0][0],led:'off',route:'campus',pos:0,walking:false,obs:[],last:''};
+const S={on:true,mode:'ask',det:'full',out:'voice',rate:1.1,fin:FIN[0][1],finN:FIN[0][0],led:'off',route:'campus',pos:0,walking:false,obs:[],cam:false,live:[],facing:'environment'};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -292,47 +275,43 @@ function phrase(o,d){const m=Math.max(1,Math.round(d));
   const nm=sure(o.c)?o.n.charAt(0).toLowerCase()+o.n.slice(1):o.n;
   return`${sure(o.c)}${nm}, about ${m} meter${m>1?'s':''} ${dir(o.lat)}. ${o.tip}`;}
 const inPath=o=>Math.abs(o.lat)<.6;
-function clock(){const d=new Date();return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
 
-function log(text,reason,quiet){const li=document.createElement('li');const t=document.createElement('time');t.textContent=clock();const d=document.createElement('div');if(quiet)d.className='q';d.textContent=quiet?'Stayed quiet':`“${text}”`;const e=document.createElement('em');e.textContent=quiet?text+' '+reason:reason;d.appendChild(e);li.append(t,d);$('log').prepend(li);while($('log').children.length>40)$('log').lastChild.remove();}
-function ripple(n){['rip1','rip2'].slice(0,n).forEach(id=>{const r=$(id);r.classList.remove('go');void r.getBBox;r.getBoundingClientRect();r.classList.add('go')});try{navigator.vibrate&&navigator.vibrate(n>1?[120,80,120]:80)}catch(e){}}
+function ripple(n){['rip1','rip2'].slice(0,n).forEach(id=>{const r=$(id);r.classList.remove('go');r.getBoundingClientRect();r.classList.add('go')});try{navigator.vibrate&&navigator.vibrate(n>1?[120,80,120]:80)}catch(e){}}
 function show(text,why,lbl){$('caption').textContent=text;$('why').textContent=why;$('capLbl').textContent=lbl||'Ring said';}
-function say(text,reason,near){S.last=text;log(text,reason);
+function speaking(){try{return speechSynthesis.speaking}catch(e){return false}}
+function say(text,reason,near){
   if(S.out==='voice'){show(text,reason);ripple(1);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
   else{const p=near<=1.5?3:near<=3?2:1;show(`${p} pulse${p>1?'s':''}: ${p===3?'very close':p===2?'close':'something ahead'}`,`Vibration only. In words: ${text}`,'Ring buzzed');ripple(Math.min(2,p));}}
-function quiet(text,reason){log(text,reason,true)}
 
 function tap(){if(!S.on){show('The ring is off.','Hold the button to turn it on.','Screen only');return}
+  if(S.cam){const near=[...S.live].sort((a,b)=>a.d-b.d).slice(0,3);
+    if(!near.length){say(S.det==='full'?"I don't see anything I recognize ahead. I know common things like people, chairs, bikes and cars, but not curbs or steps.":'Nothing recognized.','You tapped to ask.',9);return}
+    say(near.map(o=>phrase(o,o.d)).join(' '),'You tapped to ask. Nearest first, up to three.',near[0].d);return}
   const near=S.obs.map(o=>[o,o.at-S.pos]).filter(([o,d])=>d>0&&d<=RANGE).sort((a,b)=>a[1]-b[1]).slice(0,3);
   near.forEach(([o])=>o.seen=true);
   if(!near.length){say(S.det==='full'?'Path looks clear for about 5 meters. I can only sense that far.':'Clear, 5 meters.','You tapped to ask.',9);return}
   say(near.map(([o,d])=>phrase(o,d)).join(' '),'You tapped to ask. Nearest first, up to three.',near[0][1]);draw();}
-const INTRO={ask:"Ask me mode. I'll stay quiet until you tap.",heads:"Heads-up mode. I'll speak only for things in your path.",desc:"Describe mode. I'll describe everything nearby."};
 function setMode(m,why){S.mode=m;segSet('modeSeg',m);$('modeHint').textContent=MODES[m][1];$('modePill').textContent='Mode: '+MODES[m][0];paintRing();
-  if(why&&S.on){for(const o of S.obs)if(o.at-S.pos>0){o.seen=false;o.warned=false}scan(INTRO[m],why);}
+  if(why&&S.on){if(S.cam){seenAt={};warnAt={};liveScan(INTRO[m],why)}else{for(const o of S.obs)if(o.at-S.pos>0){o.seen=false;o.warned=false}scan(INTRO[m],why)}}
   else show($('caption').textContent,MODES[m][0]+' mode: '+MODES[m][1].charAt(0).toLowerCase()+MODES[m][1].slice(1),$('capLbl').textContent);
   draw();}
 function cycle(){if(!S.on){show('The ring is off.','Hold the button to turn it on.','Screen only');return}const k=Object.keys(MODES);setMode(k[(k.indexOf(S.mode)+1)%3],'You double-tapped to switch modes.');}
-function power(){if(S.on){say('Ring off.','You held the button.',9);S.on=false;stopWalkSpeech();}else{S.on=true;say(`Ring on. ${MODES[S.mode][0]} mode.`,'You held the button.',9);}
+function power(){if(S.on){say('Ring off.','You held the button.',9);S.on=false;}else{S.on=true;seenAt={};warnAt={};say(`Ring on. ${MODES[S.mode][0]} mode.`,'You held the button.',9);}
   $('pwr').classList.toggle('on',S.on);$('pwrTxt').textContent=S.on?'Ring on':'Ring off';paintRing();draw();}
-function stopWalkSpeech(){try{speechSynthesis.cancel()}catch(e){}}
 
-function step(){const len=ROUTES[S.route].len;if(S.pos>=len){stopWalk();show('End of route.','Press Restart to walk it again.','Screen only');return}
+function step(){if(S.cam)return;const len=ROUTES[S.route].len;if(S.pos>=len){stopWalk();show('End of route.','Press Restart to walk it again.','Screen only');return}
   S.pos=Math.min(len,S.pos+.5);scan();draw();}
 function scan(lead,leadWhy){const lines=lead?[lead]:[],why=leadWhy?[leadWhy.replace(/\.$/,'')]:[];let near=9;
   if(S.on)for(const o of S.obs){const d=o.at-S.pos;if(d<=0||d>RANGE)continue;
-    if(!o.seen){o.seen=true;
-      if(S.mode==='desc'){lines.push(phrase(o,d));why.push('New within 5 meters');near=Math.min(near,d)}
-      else if(S.mode==='ask')quiet(`Detected ${o.n.toLowerCase()}, ${Math.round(d)} m ${dir(o.lat)}.`,'Ask me mode waits for a tap.');
-      else if(!inPath(o))quiet(`Detected ${o.n.toLowerCase()} ${dir(o.lat)}.`,'Off your path, so Heads-up stayed quiet.');}
+    if(!o.seen){o.seen=true;if(S.mode==='desc'){lines.push(phrase(o,d));why.push('New within 5 meters');near=Math.min(near,d)}}
     if(S.mode==='heads'&&!o.warned&&inPath(o)&&d<=AHEAD){o.warned=true;lines.push(phrase(o,d));why.push('In your path within 3 meters');near=Math.min(near,d)}}
   if(lines.length)say(lines.join(' '),[...new Set(why)].join('; ')+'.',near);}
 let timer=null;
 function stopWalk(){clearInterval(timer);timer=null;S.walking=false;$('walkBtn').setAttribute('aria-pressed','false');$('walkBtn').textContent='Walk'}
-function walk(){if(S.walking){stopWalk();return}if(S.pos>=ROUTES[S.route].len)loadRoute();S.walking=true;$('walkBtn').setAttribute('aria-pressed','true');$('walkBtn').textContent='Pause';timer=setInterval(step,S.mode==='desc'?1500:1100);}
+function walk(){if(S.cam)return;if(S.walking){stopWalk();return}if(S.pos>=ROUTES[S.route].len)loadRoute();S.walking=true;$('walkBtn').setAttribute('aria-pressed','true');$('walkBtn').textContent='Pause';timer=setInterval(step,S.mode==='desc'?1500:1100);}
 
 const sc=$('scene');
-function draw(){const W=sc.clientWidth,H=sc.clientHeight;if(!W||!H)return;const narrow=W<520;
+function draw(){if(S.cam)return;const W=sc.clientWidth,H=sc.clientHeight;if(!W||!H)return;const narrow=W<520;
   const mid=W/2,pw=Math.min(W*.5,230),uy=H-56,ppm=(uy-28)/7.5,o=[];
   o.push(`<rect class="walk" x="${mid-pw/2}" y="0" width="${pw}" height="${H}"/>`);
   o.push(`<line class="edge" x1="${mid-pw/2}" y1="0" x2="${mid-pw/2}" y2="${H}"/><line class="edge" x1="${mid+pw/2}" y1="0" x2="${mid+pw/2}" y2="${H}"/>`);
@@ -349,6 +328,48 @@ function draw(){const W=sc.clientWidth,H=sc.clientHeight;if(!W||!H)return;const 
   o.push(`<text class="tt" x="${mid}" y="${uy+32}" text-anchor="middle">You · ${S.pos.toFixed(1)} of ${ROUTES[S.route].len} m</text>`);
   sc.innerHTML=o.join('');}
 const sceneRO=new ResizeObserver(draw);sceneRO.observe(sc);
+
+/* Live camera: real on-device object detection (TensorFlow.js COCO-SSD) */
+const NAMES={person:'Person',bicycle:'Bike',car:'Car',motorcycle:'Motorcycle',bus:'Bus',truck:'Truck','traffic light':'Traffic light','fire hydrant':'Fire hydrant','stop sign':'Stop sign','parking meter':'Parking meter',bench:'Bench',dog:'Dog',cat:'Cat',backpack:'Backpack',umbrella:'Umbrella',handbag:'Bag',suitcase:'Suitcase',chair:'Chair',couch:'Couch','potted plant':'Plant',bed:'Bed','dining table':'Table',toilet:'Toilet',tv:'Screen',laptop:'Laptop',refrigerator:'Fridge',bottle:'Bottle',cup:'Cup',skateboard:'Skateboard'};
+const HT={person:1.7,bicycle:1,car:1.5,motorcycle:1.1,bus:3,truck:3,'traffic light':1,'fire hydrant':.7,'stop sign':.75,'parking meter':1.3,bench:.9,dog:.5,cat:.3,backpack:.5,umbrella:1,handbag:.35,suitcase:.65,chair:.9,couch:.85,'potted plant':.6,bed:.6,'dining table':.75,toilet:.75,tv:.6,laptop:.25,refrigerator:1.8,bottle:.25,cup:.1,skateboard:.15};
+const CTIP={'traffic light':"I can't tell if it's red or green.",'stop sign':'A street may be close.',car:"I can't tell if it's moving. Listen for traffic."};
+let model=null,stream=null,loopT=null,busy=false,seenAt={},warnAt={};
+function addScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load the detector. Check the internet connection.'));document.head.appendChild(s)})}
+function camMsg(t){$('camMsg').textContent=t;$('camMsg').hidden=!t}
+async function openStream(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('The camera is not available here. Open the page over https, for example on GitHub Pages, in Safari or Chrome.');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.facing},audio:false});const v=$('vid');v.srcObject=stream;await v.play();}
+function closeStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('vid').srcObject=null}
+async function startCam(){S.cam=true;stopWalk();document.body.classList.add('cam');camMsg('Starting camera…');
+  try{await openStream();
+    if(!model){camMsg('Loading the object detector (first time takes a few seconds)…');
+      if(!window.tf)await addScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
+      if(!window.cocoSsd)await addScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      model=await cocoSsd.load({base:'lite_mobilenet_v2'});}
+    if(!S.cam)return;camMsg('');seenAt={};warnAt={};clearTimeout(loopT);loop();
+    show('Camera on.','Point the phone ahead and tap the ring to hear what it sees.','Screen only');
+  }catch(e){camMsg(e&&e.name==='NotAllowedError'?'Camera permission was denied. Allow camera access in the browser settings, then pick the camera again.':(e&&e.message)||'The camera could not start.')}}
+function stopCam(){S.cam=false;clearTimeout(loopT);loopT=null;closeStream();S.live=[];document.body.classList.remove('cam');camMsg('');const c=$('ov');c.getContext('2d').clearRect(0,0,c.width,c.height);draw();}
+async function loop(){if(!S.cam)return;const v=$('vid');
+  if(model&&v.readyState>=2&&!busy){busy=true;try{track(await model.detect(v,8,.5),v)}catch(e){}busy=false}
+  loopT=setTimeout(loop,450);}
+function track(p,v){const W=v.videoWidth,H=v.videoHeight;if(!W||!S.cam)return;const c=$('ov');if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;const g=c.getContext('2d');g.clearRect(0,0,W,H);
+  const mirror=S.facing==='user';
+  S.live=p.filter(x=>NAMES[x.class]).map(x=>{const[bx,by,bw,bh]=x.bbox;const hf=Math.max(.02,bh/H);const d=Math.min(10,Math.max(.5,(HT[x.class]||1)/(1.15*hf)));
+    let lat=Math.max(-1,Math.min(1,((bx+bw/2)/W-.5)*2.2));if(mirror)lat=-lat;const n=NAMES[x.class];
+    const tip=CTIP[x.class]||(Math.abs(lat)<.6?(lat>0?'More room on your left.':'More room on your right.'):'It is off to the side, not in your path.');
+    return{k:x.class+(lat<-.6?':L':lat>.6?':R':':C'),n,s:n,c:x.score,lat,d,tip,box:x.bbox}});
+  const fs=Math.round(Math.max(16,W/36));g.lineWidth=Math.max(3,W/180);g.font=`700 ${fs}px system-ui,sans-serif`;
+  for(const o of S.live){const[bx,by,bw,bh]=o.box;const hot=S.on&&(S.mode==='heads'?inPath(o)&&o.d<=AHEAD:o.d<=RANGE);
+    g.strokeStyle=hot?'#ff3b4f':'rgba(255,255,255,.8)';g.strokeRect(bx,by,bw,bh);
+    const t=`${o.n} · about ${Math.round(o.d)} m · ${Math.round(o.c*100)}%`,th=fs+12,ty=Math.max(0,by-th);
+    g.fillStyle=hot?'#ff3b4f':'rgba(0,0,0,.7)';g.fillRect(bx,ty,g.measureText(t).width+14,th);g.fillStyle='#fff';g.fillText(t,bx+7,ty+fs+3)}
+  if(S.on)liveScan();}
+function liveScan(lead,leadWhy){if(!lead&&speaking())return;const now=Date.now(),lines=lead?[lead]:[],why=leadWhy?[leadWhy.replace(/\.$/,'')]:[];let near=9,n=0;
+  for(const o of [...S.live].sort((a,b)=>a.d-b.d)){if(o.d>RANGE)continue;
+    const fresh=now-(seenAt[o.k]||0)>3000;seenAt[o.k]=now;if(n>=3)continue;
+    if(S.mode==='desc'&&fresh){lines.push(phrase(o,o.d));why.push('New within 5 meters');near=Math.min(near,o.d);n++}
+    else if(S.mode==='heads'&&inPath(o)&&o.d<=AHEAD&&now-(warnAt[o.k]||0)>10000){warnAt[o.k]=now;lines.push(phrase(o,o.d));why.push('In your path within 3 meters');near=Math.min(near,o.d);n++}}
+  if(lines.length)say(lines.join(' '),[...new Set(why)].join('; ')+'.',near);}
 
 function segSet(id,v){for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')}
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)})}
@@ -369,16 +390,14 @@ ring.addEventListener('pointerleave',up);ring.addEventListener('pointercancel',u
 ring.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}});
 $('gTap').onclick=tap;$('gDbl').onclick=cycle;$('gHold').onclick=power;
 $('stepBtn').onclick=step;$('walkBtn').onclick=walk;$('resetBtn').onclick=()=>{loadRoute();show('Back at the start.','Walk or step forward.','Screen only')};
-$('scen').addEventListener('change',e=>{S.route=e.target.value;loadRoute();show('New route loaded.','Walk or step forward.','Screen only')});
-$('clearLog').onclick=()=>{$('log').innerHTML=''};
+$('flipBtn').onclick=async()=>{S.facing=S.facing==='environment'?'user':'environment';closeStream();try{await openStream();camMsg('')}catch(e){camMsg((e&&e.message)||'Could not switch cameras.')}};
+$('scen').addEventListener('change',e=>{const v=e.target.value;if(v==='cam'){startCam();return}if(S.cam)stopCam();S.route=v;loadRoute();show('New route loaded.','Walk or step forward.','Screen only')});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
   const f={t:tap,d:cycle,h:power,s:step,w:walk}[k];if(f&&!(k==='t'&&e.target===ring)){e.preventDefault();f()}});
 
 segSet('detSeg','full');$('detHint').textContent=DET.full;segSet('outSeg','voice');segSet('ledSeg','off');
 loadRoute();setMode('ask',false);paintRing();
 S.pos=2.5;for(const o of S.obs){const d=o.at-S.pos;if(d>0&&d<=RANGE)o.seen=true}draw();
-log('Bench, about 2 meters to your right. The path looks open on your left.','You tapped to ask. Nearest first, up to three.');
-quiet('Detected sign post, 5 m straight ahead.','Ask me mode waits for a tap.');
 }
 </script>
 </body>
