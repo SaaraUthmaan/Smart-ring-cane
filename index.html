@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Cane Ring</title>
-<meta name="claude:search" content="An interactive demo of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. A live mode uses the phone camera and on-device object detection to describe real surroundings. Like an assistive technology prototype demo or a wearable device mock-up.">
+<meta name="claude:search" content="An interactive demo of a discreet 3D-printed ring that clips onto a white cane. The phone camera and on-device object detection see what is ahead, and the ring's single button decides when you hear about it: tap to hear what is ahead, double-tap to switch modes, hold to turn it off. Settings choose the ring finish, how much it says, voice or vibration, and a light that glows only while it speaks. Like an assistive technology prototype or wearable device demo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +48,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
     <h1>Smart cane ring</h1>
     <p>A 3D-printed ring that clips onto the cane you already own. It suggests what's ahead; you decide where to go.</p>
   </div>
-  <p class="keys">Keyboard: <kbd>T</kbd> tap, <kbd>D</kbd> double-tap, <kbd>H</kbd> hold, <kbd>S</kbd> step, <kbd>W</kbd> walk</p>
+  <p class="keys">Keyboard: <kbd>T</kbd> tap, <kbd>D</kbd> double-tap, <kbd>H</kbd> hold</p>
 </header>
 </div></div>
 
@@ -74,7 +74,6 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:16px}
 .bar .grow{flex:1 1 auto}
-#walkBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fig{position:relative;min-height:440px;border-radius:12px;overflow:hidden;background:var(--grass)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .walk{fill:var(--walk)}
@@ -94,9 +93,9 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 .me{fill:var(--ink)}
 .fig video,.fig canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #camMsg{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);margin:0;padding:14px 16px;border-radius:12px;background:rgba(0,0,0,.75);color:#fff;text-align:center;max-width:none}
-body:not(.cam) #vid,body:not(.cam) #ov,body:not(.cam) #flipBtn,body:not(.cam) #camSel,body:not(.cam) #camBtn,body:not(.cam) .camnote{display:none}
-body.cam #liveBtn,body.cam #scene,body.cam #stepBtn,body.cam #walkBtn,body.cam #resetBtn{display:none}
-body.cam .fig{background:#000}
+body:not(.cam) #vid,body:not(.cam) #ov,body:not(.cam) #flipBtn,body:not(.cam) #camSel{display:none}
+body.cam #liveBtn{display:none}
+.fig{background:#000}
 .live{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
 .camnote{font-size:14px;color:var(--mut);margin:0}
 #camSel{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:16px;max-width:100%}
@@ -156,23 +155,13 @@ body.cam .fig{background:#000}
     </div>
   </section>
 
-  <section class="pan route" aria-label="Walking route">
+  <section class="pan route" aria-label="Camera view">
     <div class="bar">
-      <select id="scen" aria-label="Route" class="grow">
-        <option value="campus">Campus sidewalk</option>
-        <option value="hall">Building hallway</option>
-        <option value="cross">Street crossing</option>
-        <option value="cam">Phone camera (live)</option>
-      </select>
       <button id="liveBtn" class="live">Live camera</button>
-      <button id="stepBtn">Step forward</button>
-      <button id="walkBtn" aria-pressed="false">Walk</button>
-      <button id="resetBtn">Restart</button>
-      <button id="camBtn">Start camera</button>
       <select id="camSel" aria-label="Which camera"><option value="">Default camera</option></select>
       <button id="flipBtn">Switch camera</button>
     </div>
-    <div class="fig" id="fig"><svg id="scene" role="img" aria-label="Top-down view of the route ahead"></svg><video id="vid" playsinline muted></video><canvas id="ov" aria-hidden="true"></canvas><p id="camMsg" hidden></p></div>
+    <div class="fig" id="fig"><video id="vid" playsinline muted></video><canvas id="ov" aria-hidden="true"></canvas><p id="camMsg">Tap Live camera to let the ring see what is ahead.</p></div>
     <p class="hint camnote">Live detection runs on the phone. It warns about anything it recognizes (people, chairs, bikes, cars, bags, bottles and about 80 everyday things), but not curbs or steps. To use a USB or plug-in camera, pick it from the camera list. Distances are rough estimates.</p>
   </section>
 </div>
@@ -188,7 +177,7 @@ body.cam .fig{background:#000}
 <div class="band" style="padding-top:0"><div class="wrap">
   <div class="cap">
     <span class="lbl" id="capLbl">Ring said</span>
-    <div><p id="caption" aria-live="polite">Tap the ring to hear what's ahead.</p><p id="why">Ask me mode: the ring stays quiet until you ask.</p></div>
+    <div><p id="caption" aria-live="polite">Tap Live camera, then tap the ring to hear what's ahead.</p><p id="why">Ask me mode: the ring stays quiet until you ask.</p></div>
   </div>
 </div></div>
 
@@ -237,34 +226,13 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px}
 <script>
 {
 const RANGE=5,AHEAD=3;
-const ROUTES={
-campus:{len:31,obs:[
-{at:4,lat:.8,n:'Bench',s:'Bench',c:.95,tip:'The path looks open on your left.'},
-{at:7.5,lat:.15,n:'Sign post',s:'Post',c:.9,tip:'You could pass on either side; more room on the left.'},
-{at:11,lat:-.1,n:'Person walking toward you',s:'Person',c:.8,tip:'They may move; keeping right is one option.'},
-{at:15,lat:0,n:'Puddle',s:'Puddle',c:.6,tip:'It may just be a dark patch. Your cane can check.'},
-{at:19,lat:-.8,n:'Bike rack',s:'Bikes',c:.9,tip:'It is off to the side, not in your path.'},
-{at:23,lat:.3,n:'Low branch at head height',s:'Branch',c:.75,tip:'Your cane will miss this one. Moving left clears it.'},
-{at:27,lat:0,n:'Curb dropping down',s:'Curb',c:.85,tip:'About a 15 centimeter step down.'}]},
-hall:{len:22,obs:[
-{at:3,lat:.75,n:'Open door on your right',s:'Door',c:.9,tip:'It swings into the hall.'},
-{at:6.5,lat:.1,n:'Wet floor sign',s:'Sign',c:.85,tip:'The floor nearby may be slippery.'},
-{at:10,lat:-.8,n:'Water fountain',s:'Fountain',c:.95,tip:'A landmark on your left.'},
-{at:13.5,lat:.3,n:'Chair',s:'Chair',c:.7,tip:'Someone may have pulled it out. More room on the left.'},
-{at:18,lat:0,n:'Stairs going up',s:'Stairs',c:.9,tip:'The handrail looks to be on the right.'}]},
-cross:{len:22,obs:[
-{at:3,lat:0,n:'Tactile paving',s:'Paving',c:.85,tip:'The crossing starts here.'},
-{at:4.5,lat:.65,n:'Crossing button pole',s:'Button',c:.9,tip:'The button faces you.'},
-{at:7.5,lat:-.85,n:'Car stopped at the line',s:'Car',c:.7,tip:"I can't see the walk signal. Listen for traffic before you cross."},
-{at:8,lat:0,n:'Curb ramp',s:'Ramp',c:.85,tip:'It slopes down to the street.'},
-{at:18,lat:0,n:'Curb ramp up',s:'Ramp',c:.85,tip:'The sidewalk continues past it.'}]}};
 const MODES={ask:['Ask me','Stays quiet until you tap.'],heads:['Heads-up','Speaks only when something is in your path within 3 meters. Things off to the side stay quiet.'],desc:['Describe','Describes each new thing within 5 meters, including landmarks off to the side.']};
 const DET={brief:'A few words: what, how far, which side.',full:'Adds how sure it is and an optional suggestion.'};
 const FIN=[['Brushed silver','#c9cbcf'],['Gold','#d4a94a'],['Rose gold','#d99a86'],['Matte black','#3a3a3d'],['Sage','#8fa98a'],['Cobalt','#3e64c8']];
 const MODEC={ask:'#3e64c8',heads:'#e0a100',desc:'#1f9d55'};
 const INTRO={ask:"Ask me mode. I'll stay quiet until you tap.",heads:"Heads-up mode. I'll speak only for things in your path.",desc:"Describe mode. I'll describe everything nearby."};
 
-const S={on:true,mode:'ask',det:'full',out:'voice',rate:1.1,fin:FIN[0][1],finN:FIN[0][0],led:'off',route:'campus',pos:0,walking:false,obs:[],cam:false,live:[],facing:'environment',devId:'',talking:false};
+const S={on:true,mode:'ask',det:'full',out:'voice',rate:1.1,fin:FIN[0][1],finN:FIN[0][0],led:'off',cam:false,live:[],facing:'environment',devId:'',talking:false};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -273,7 +241,6 @@ function shade(h,k){const c=hex2rgb(h).map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k)
 function paintRing(){$('f1').setAttribute('stop-color',shade(S.fin,-.35));$('f2').setAttribute('stop-color',shade(S.fin,.45));$('f3').setAttribute('stop-color',shade(S.fin,-.45));
   const lit=S.on&&S.led==='speak'&&S.talking?MODEC[S.mode]:'transparent';$('led').setAttribute('fill',lit);$('ledGlow').setAttribute('fill',lit);$('finName').textContent=S.finN;}
 
-function loadRoute(){S.obs=ROUTES[S.route].obs.map(o=>({...o,seen:false,warned:false}));S.pos=0;stopWalk();draw();}
 function dir(l){if(l<-.6)return'to your left';if(l<-.3)return'slightly left';if(l>.6)return'to your right';if(l>.3)return'slightly right';return'straight ahead'}
 function sure(c){return c>=.85?'':c>=.7?'Likely ':'Not sure, maybe '}
 function phrase(o,d){const m=Math.max(1,Math.round(d));
@@ -293,50 +260,16 @@ function say(text,reason,near){
   else{const p=near<=1.5?3:near<=3?2:1;show(`${p} pulse${p>1?'s':''}: ${p===3?'very close':p===2?'close':'something ahead'}`,`Vibration only. In words: ${text}`,'Ring buzzed');ripple(Math.min(2,p));setTalk(true,1200);}}
 
 function tap(){if(!S.on){show('The ring is off.','Hold the button to turn it on.','Screen only');return}
-  if(S.cam){const near=[...S.live].sort((a,b)=>a.d-b.d).slice(0,3);
+  if(!S.cam){show('The camera is off.','Tap Live camera so the ring can see what is ahead.','Screen only');return}
+  {const near=[...S.live].sort((a,b)=>a.d-b.d).slice(0,3);
     if(!near.length){say(S.det==='full'?"I don't see anything I recognize ahead. I know common things like people, chairs, bikes and cars, but not curbs or steps.":'Nothing recognized.','You tapped to ask.',9);return}
-    say(near.map(o=>phrase(o,o.d)).join(' '),'You tapped to ask. Nearest first, up to three.',near[0].d);return}
-  const near=S.obs.map(o=>[o,o.at-S.pos]).filter(([o,d])=>d>0&&d<=RANGE).sort((a,b)=>a[1]-b[1]).slice(0,3);
-  near.forEach(([o])=>o.seen=true);
-  if(!near.length){say(S.det==='full'?'Path looks clear for about 5 meters. I can only sense that far.':'Clear, 5 meters.','You tapped to ask.',9);return}
-  say(near.map(([o,d])=>phrase(o,d)).join(' '),'You tapped to ask. Nearest first, up to three.',near[0][1]);draw();}
+    say(near.map(o=>phrase(o,o.d)).join(' '),'You tapped to ask. Nearest first, up to three.',near[0].d);}}
 function setMode(m,why){S.mode=m;segSet('modeSeg',m);$('modeHint').textContent=MODES[m][1];$('modePill').textContent='Mode: '+MODES[m][0];paintRing();
-  if(why&&S.on){if(S.cam){seenAt={};warnAt={};liveScan(INTRO[m],why)}else{for(const o of S.obs)if(o.at-S.pos>0){o.seen=false;o.warned=false}scan(INTRO[m],why)}}
-  else show($('caption').textContent,MODES[m][0]+' mode: '+MODES[m][1].charAt(0).toLowerCase()+MODES[m][1].slice(1),$('capLbl').textContent);
-  draw();}
+  if(why&&S.on){seenAt={};warnAt={};if(S.cam)liveScan(INTRO[m],why);else say(INTRO[m],why,9)}
+  else show($('caption').textContent,MODES[m][0]+' mode: '+MODES[m][1].charAt(0).toLowerCase()+MODES[m][1].slice(1),$('capLbl').textContent);}
 function cycle(){if(!S.on){show('The ring is off.','Hold the button to turn it on.','Screen only');return}const k=Object.keys(MODES);setMode(k[(k.indexOf(S.mode)+1)%3],'You double-tapped to switch modes.');}
 function power(){if(S.on){say('Ring off.','You held the button.',9);S.on=false;}else{S.on=true;seenAt={};warnAt={};say(`Ring on. ${MODES[S.mode][0]} mode.`,'You held the button.',9);}
-  $('pwr').classList.toggle('on',S.on);$('pwrTxt').textContent=S.on?'Ring on':'Ring off';paintRing();draw();}
-
-function step(){if(S.cam)return;const len=ROUTES[S.route].len;if(S.pos>=len){stopWalk();show('End of route.','Press Restart to walk it again.','Screen only');return}
-  S.pos=Math.min(len,S.pos+.5);scan();draw();}
-function scan(lead,leadWhy){const lines=lead?[lead]:[],why=leadWhy?[leadWhy.replace(/\.$/,'')]:[];let near=9;
-  if(S.on)for(const o of S.obs){const d=o.at-S.pos;if(d<=0||d>RANGE)continue;
-    if(!o.seen){o.seen=true;if(S.mode==='desc'){lines.push(phrase(o,d));why.push('New within 5 meters');near=Math.min(near,d)}}
-    if(S.mode==='heads'&&!o.warned&&inPath(o)&&d<=AHEAD){o.warned=true;lines.push(phrase(o,d));why.push('In your path within 3 meters');near=Math.min(near,d)}}
-  if(lines.length)say(lines.join(' '),[...new Set(why)].join('; ')+'.',near);}
-let timer=null;
-function stopWalk(){clearInterval(timer);timer=null;S.walking=false;$('walkBtn').setAttribute('aria-pressed','false');$('walkBtn').textContent='Walk'}
-function walk(){if(S.cam)return;if(S.walking){stopWalk();return}if(S.pos>=ROUTES[S.route].len)loadRoute();S.walking=true;$('walkBtn').setAttribute('aria-pressed','true');$('walkBtn').textContent='Pause';timer=setInterval(step,S.mode==='desc'?1500:1100);}
-
-const sc=$('scene');
-function draw(){if(S.cam)return;const W=sc.clientWidth,H=sc.clientHeight;if(!W||!H)return;const narrow=W<520;
-  const mid=W/2,pw=Math.min(W*.5,230),uy=H-56,ppm=(uy-28)/7.5,o=[];
-  o.push(`<rect class="walk" x="${mid-pw/2}" y="0" width="${pw}" height="${H}"/>`);
-  o.push(`<line class="edge" x1="${mid-pw/2}" y1="0" x2="${mid-pw/2}" y2="${H}"/><line class="edge" x1="${mid+pw/2}" y1="0" x2="${mid+pw/2}" y2="${H}"/>`);
-  for(let m=1;m<=7;m++){const y=uy-m*ppm;o.push(`<line class="tick" x1="${mid-pw/2}" x2="${mid+pw/2}" y1="${y}" y2="${y}"/>`);if(m%2)o.push(`<text class="tt" x="${mid-pw/2+6}" y="${y-5}">${m} m</text>`)}
-  if(S.on){const hd=S.mode==='heads',ry=uy-(hd?AHEAD:RANGE)*ppm,hw=pw*(hd?.32:.62);
-    const lab={ask:'senses 5 m, waits for your tap',heads:'speaks only in this 3 m lane',desc:'describes all within 5 m'}[S.mode];
-    o.push(`<path class="cone ${S.mode}" d="M${mid} ${uy} L${mid-hw} ${ry+20} Q${mid} ${ry-22} ${mid+hw} ${ry+20} Z"/><path class="conel" d="M${mid-hw} ${ry+20} Q${mid} ${ry-22} ${mid+hw} ${ry+20}"/>`);
-    o.push(`<text class="tt cl" x="${mid}" y="${ry-30}" text-anchor="middle">${narrow?MODES[S.mode][0]:lab}</text>`)}
-  for(const b of S.obs){const d=b.at-S.pos;if(d<-1.2||d>7.6)continue;const y=uy-d*ppm,x=mid+b.lat*(pw/2+(Math.abs(b.lat)>.6?24:0));
-    const live=S.mode==='heads'?inPath(b)&&d<=AHEAD:d<=RANGE;const cls=d<=0?'past':(S.on&&live?'in':'');const left=b.lat<-.3;const lx=left?x-22:x+22;const nm=narrow?b.s:b.n;
-    o.push(`<circle class="ob ${cls}" cx="${x}" cy="${y}" r="14"/><text class="oi" x="${x}" y="${y}">${esc(b.s[0])}</text>`);
-    o.push(`<text class="ol ${cls==='in'?'':'dim'}" x="${lx}" y="${y+5}" text-anchor="${left?'end':'start'}">${esc(nm)}</text>`)}
-  o.push(`<line class="canel" x1="${mid+6}" y1="${uy-4}" x2="${mid+22}" y2="${uy-40}"/><circle class="me" cx="${mid}" cy="${uy}" r="12"/>`);
-  o.push(`<text class="tt" x="${mid}" y="${uy+32}" text-anchor="middle">You · ${S.pos.toFixed(1)} of ${ROUTES[S.route].len} m</text>`);
-  sc.innerHTML=o.join('');}
-const sceneRO=new ResizeObserver(draw);sceneRO.observe(sc);
+  $('pwr').classList.toggle('on',S.on);$('pwrTxt').textContent=S.on?'Ring on':'Ring off';paintRing();}
 
 /* Live camera: real on-device object detection (TensorFlow.js COCO-SSD) */
 const NAMES={person:'Person',bicycle:'Bike',car:'Car',motorcycle:'Motorcycle',bus:'Bus',truck:'Truck','traffic light':'Traffic light','fire hydrant':'Fire hydrant','stop sign':'Stop sign','parking meter':'Parking meter',bench:'Bench',dog:'Dog',cat:'Cat',backpack:'Backpack',umbrella:'Umbrella',handbag:'Bag',suitcase:'Suitcase',chair:'Chair',couch:'Couch','potted plant':'Plant',bed:'Bed','dining table':'Table',toilet:'Toilet',tv:'Screen',laptop:'Laptop',refrigerator:'Fridge',bottle:'Bottle',cup:'Cup',skateboard:'Skateboard'};
@@ -359,7 +292,7 @@ function camErr(e){const n=e&&e.name,framed=window.self!==window.top;
   if(n==='NotReadableError'||n==='AbortError')return'The camera is busy. Close other apps using it (Zoom, Teams, FaceTime, Photo Booth), then pick it again.';
   return(e&&e.message)||'The camera could not start.';}
 function closeStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('vid').srcObject=null}
-async function startCam(){S.cam=true;stopWalk();document.body.classList.add('cam');camMsg('Starting camera…');
+async function startCam(){S.cam=true;document.body.classList.add('cam');camMsg('Starting camera…');
   try{await openStream();
     if(!model){camMsg('Loading the object detector (first time takes a few seconds)…');
       if(!window.tf)await addScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
@@ -367,8 +300,8 @@ async function startCam(){S.cam=true;stopWalk();document.body.classList.add('cam
       model=await cocoSsd.load({base:'lite_mobilenet_v2'});}
     if(!S.cam)return;camMsg('');seenAt={};warnAt={};clearTimeout(loopT);loop();
     show('Camera on.','Point the phone ahead and tap the ring to hear what it sees.','Screen only');
-  }catch(e){camMsg(camErr(e))}}
-function stopCam(){S.cam=false;clearTimeout(loopT);loopT=null;closeStream();S.live=[];document.body.classList.remove('cam');camMsg('');const c=$('ov');c.getContext('2d').clearRect(0,0,c.width,c.height);draw();}
+  }catch(e){closeStream();S.cam=false;document.body.classList.remove('cam');camMsg(camErr(e)+' Then tap Live camera again.')}}
+function stopCam(){S.cam=false;clearTimeout(loopT);loopT=null;closeStream();S.live=[];document.body.classList.remove('cam');camMsg('');const c=$('ov');c.getContext('2d').clearRect(0,0,c.width,c.height);}
 async function loop(){if(!S.cam)return;const v=$('vid');
   if(model&&v.readyState>=2&&!busy){busy=true;try{track(await model.detect(v,10,.45),v)}catch(e){}busy=false}
   loopT=setTimeout(loop,450);}
@@ -409,18 +342,14 @@ ring.addEventListener('pointerup',()=>{up();if(held)return;taps++;clearTimeout(t
 ring.addEventListener('pointerleave',up);ring.addEventListener('pointercancel',up);
 ring.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}});
 $('gTap').onclick=tap;$('gDbl').onclick=cycle;$('gHold').onclick=power;
-$('stepBtn').onclick=step;$('walkBtn').onclick=walk;$('resetBtn').onclick=()=>{loadRoute();show('Back at the start.','Walk or step forward.','Screen only')};
 $('flipBtn').onclick=async()=>{S.facing=S.facing==='environment'?'user':'environment';S.devId='';closeStream();try{await openStream();camMsg('')}catch(e){camMsg(camErr(e))}};
-$('liveBtn').onclick=()=>{$('scen').value='cam';startCam()};
-$('camBtn').onclick=()=>{closeStream();startCam()};
+$('liveBtn').onclick=()=>{closeStream();startCam()};
 $('camSel').addEventListener('change',async e=>{S.devId=e.target.value;closeStream();try{await openStream();camMsg('');seenAt={};warnAt={}}catch(err){camMsg(camErr(err))}});
-$('scen').addEventListener('change',e=>{const v=e.target.value;if(v==='cam'){startCam();return}if(S.cam)stopCam();S.route=v;loadRoute();show('New route loaded.','Walk or step forward.','Screen only')});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
-  const f={t:tap,d:cycle,h:power,s:step,w:walk}[k];if(f&&!(k==='t'&&e.target===ring)){e.preventDefault();f()}});
+  const f={t:tap,d:cycle,h:power}[k];if(f&&!(k==='t'&&e.target===ring)){e.preventDefault();f()}});
 
 segSet('detSeg','full');$('detHint').textContent=DET.full;segSet('outSeg','voice');segSet('ledSeg','off');
-loadRoute();setMode('ask',false);paintRing();
-S.pos=2.5;for(const o of S.obs){const d=o.at-S.pos;if(d>0&&d<=RANGE)o.seen=true}draw();
+setMode('ask',false);paintRing();
 }
 </script>
 </body>
