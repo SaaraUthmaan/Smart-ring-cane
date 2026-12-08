@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cane Ring Simulator</title>
-<meta name="claude:search" content="An interactive simulator of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. A live mode uses the phone camera and on-device object detection to describe real surroundings. Like an assistive technology prototype demo or a wearable device mock-up.">
+<title>Smart Cane Ring</title>
+<meta name="claude:search" content="An interactive demo of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. A live mode uses the phone camera and on-device object detection to describe real surroundings. Like an assistive technology prototype demo or a wearable device mock-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 <div class="band" style="padding-bottom:0"><div class="wrap">
 <header>
   <div>
-    <h1>Cane ring simulator</h1>
+    <h1>Smart cane ring</h1>
     <p>A 3D-printed ring that clips onto the cane you already own. It suggests what's ahead; you decide where to go.</p>
   </div>
   <p class="keys">Keyboard: <kbd>T</kbd> tap, <kbd>D</kbd> double-tap, <kbd>H</kbd> hold, <kbd>S</kbd> step, <kbd>W</kbd> walk</p>
@@ -95,8 +95,9 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 .fig video,.fig canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #camMsg{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);margin:0;padding:14px 16px;border-radius:12px;background:rgba(0,0,0,.75);color:#fff;text-align:center;max-width:none}
 body:not(.cam) #vid,body:not(.cam) #ov,body:not(.cam) #flipBtn,body:not(.cam) #camSel,body:not(.cam) #camBtn,body:not(.cam) .camnote{display:none}
-body.cam #scene,body.cam #stepBtn,body.cam #walkBtn,body.cam #resetBtn{display:none}
+body.cam #liveBtn,body.cam #scene,body.cam #stepBtn,body.cam #walkBtn,body.cam #resetBtn{display:none}
 body.cam .fig{background:#000}
+.live{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
 .camnote{font-size:14px;color:var(--mut);margin:0}
 #camSel{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:16px;max-width:100%}
 .route{grid-template-rows:auto 1fr auto}
@@ -140,7 +141,7 @@ body.cam .fig{background:#000}
             <rect x="130" y="210" width="40" height="8" rx="4" fill="#000" opacity=".14"/>
             <ellipse cx="150" cy="202.5" rx="9" ry="6.5" fill="#000" opacity=".18"/>
             <ellipse id="btn" cx="150" cy="202" rx="7.5" ry="5.5" fill="url(#fin)" stroke="#000" stroke-opacity=".22"/>
-            <circle id="led" cx="164" cy="202" r="2.2" fill="transparent"/>
+            <circle id="ledGlow" cx="164" cy="202" r="6" fill="transparent" opacity=".4"/><circle id="led" cx="164" cy="202" r="2.4" fill="transparent"/>
           </g>
         </g>
         <path d="M172 202h56" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
@@ -163,6 +164,7 @@ body.cam .fig{background:#000}
         <option value="cross">Street crossing</option>
         <option value="cam">Phone camera (live)</option>
       </select>
+      <button id="liveBtn" class="live">Live camera</button>
       <button id="stepBtn">Step forward</button>
       <button id="walkBtn" aria-pressed="false">Walk</button>
       <button id="resetBtn">Restart</button>
@@ -227,7 +229,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px}
     <fieldset><legend>Ring finish</legend>
       <div class="sw" id="sw"></div>
       <p class="hint" id="finName">Brushed silver</p>
-      <div class="seg" id="ledSeg" style="margin-top:8px" aria-label="Status light"><button data-v="off">Light off</button><button data-v="dim">Dim light</button></div>
+      <div class="seg" id="ledSeg" style="margin-top:8px" aria-label="Status light"><button data-v="off">Light off</button><button data-v="speak">Light while speaking</button></div>
     </fieldset>
   </div>
 </div></div>
@@ -262,14 +264,14 @@ const FIN=[['Brushed silver','#c9cbcf'],['Gold','#d4a94a'],['Rose gold','#d99a86
 const MODEC={ask:'#3e64c8',heads:'#e0a100',desc:'#1f9d55'};
 const INTRO={ask:"Ask me mode. I'll stay quiet until you tap.",heads:"Heads-up mode. I'll speak only for things in your path.",desc:"Describe mode. I'll describe everything nearby."};
 
-const S={on:true,mode:'ask',det:'full',out:'voice',rate:1.1,fin:FIN[0][1],finN:FIN[0][0],led:'off',route:'campus',pos:0,walking:false,obs:[],cam:false,live:[],facing:'environment',devId:''};
+const S={on:true,mode:'ask',det:'full',out:'voice',rate:1.1,fin:FIN[0][1],finN:FIN[0][0],led:'off',route:'campus',pos:0,walking:false,obs:[],cam:false,live:[],facing:'environment',devId:'',talking:false};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function hex2rgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
 function shade(h,k){const c=hex2rgb(h).map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k)));return'rgb('+c.join(',')+')'}
 function paintRing(){$('f1').setAttribute('stop-color',shade(S.fin,-.35));$('f2').setAttribute('stop-color',shade(S.fin,.45));$('f3').setAttribute('stop-color',shade(S.fin,-.45));
-  $('led').setAttribute('fill',S.on&&S.led==='dim'?MODEC[S.mode]:'transparent');$('finName').textContent=S.finN;}
+  const lit=S.on&&S.led==='speak'&&S.talking?MODEC[S.mode]:'transparent';$('led').setAttribute('fill',lit);$('ledGlow').setAttribute('fill',lit);$('finName').textContent=S.finN;}
 
 function loadRoute(){S.obs=ROUTES[S.route].obs.map(o=>({...o,seen:false,warned:false}));S.pos=0;stopWalk();draw();}
 function dir(l){if(l<-.6)return'to your left';if(l<-.3)return'slightly left';if(l>.6)return'to your right';if(l>.3)return'slightly right';return'straight ahead'}
@@ -282,10 +284,13 @@ const inPath=o=>Math.abs(o.lat)<.6;
 
 function ripple(n){['rip1','rip2'].slice(0,n).forEach(id=>{const r=$(id);r.classList.remove('go');r.getBoundingClientRect();r.classList.add('go')});try{navigator.vibrate&&navigator.vibrate(n>1?[120,80,120]:80)}catch(e){}}
 function show(text,why,lbl){$('caption').textContent=text;$('why').textContent=why;$('capLbl').textContent=lbl||'Ring said';}
+let talkT=null;
+function setTalk(on,ms){S.talking=on;clearTimeout(talkT);if(on&&ms)talkT=setTimeout(()=>setTalk(false),ms);paintRing();}
 function speaking(){try{return speechSynthesis.speaking}catch(e){return false}}
 function say(text,reason,near){
-  if(S.out==='voice'){show(text,reason);ripple(1);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
-  else{const p=near<=1.5?3:near<=3?2:1;show(`${p} pulse${p>1?'s':''}: ${p===3?'very close':p===2?'close':'something ahead'}`,`Vibration only. In words: ${text}`,'Ring buzzed');ripple(Math.min(2,p));}}
+  if(S.out==='voice'){show(text,reason);ripple(1);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;u.lang='en-US';u.onstart=()=>setTalk(true,Math.max(2000,text.length*90/S.rate));u.onend=u.onerror=()=>{if(!speaking())setTalk(false)};speechSynthesis.speak(u)}catch(e){}
+    setTalk(true,Math.max(2000,text.length*90/S.rate));}
+  else{const p=near<=1.5?3:near<=3?2:1;show(`${p} pulse${p>1?'s':''}: ${p===3?'very close':p===2?'close':'something ahead'}`,`Vibration only. In words: ${text}`,'Ring buzzed');ripple(Math.min(2,p));setTalk(true,1200);}}
 
 function tap(){if(!S.on){show('The ring is off.','Hold the button to turn it on.','Screen only');return}
   if(S.cam){const near=[...S.live].sort((a,b)=>a.d-b.d).slice(0,3);
@@ -406,6 +411,7 @@ ring.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 $('gTap').onclick=tap;$('gDbl').onclick=cycle;$('gHold').onclick=power;
 $('stepBtn').onclick=step;$('walkBtn').onclick=walk;$('resetBtn').onclick=()=>{loadRoute();show('Back at the start.','Walk or step forward.','Screen only')};
 $('flipBtn').onclick=async()=>{S.facing=S.facing==='environment'?'user':'environment';S.devId='';closeStream();try{await openStream();camMsg('')}catch(e){camMsg(camErr(e))}};
+$('liveBtn').onclick=()=>{$('scen').value='cam';startCam()};
 $('camBtn').onclick=()=>{closeStream();startCam()};
 $('camSel').addEventListener('change',async e=>{S.devId=e.target.value;closeStream();try{await openStream();camMsg('');seenAt={};warnAt={}}catch(err){camMsg(camErr(err))}});
 $('scen').addEventListener('change',e=>{const v=e.target.value;if(v==='cam'){startCam();return}if(S.cam)stopCam();S.route=v;loadRoute();show('New route loaded.','Walk or step forward.','Screen only')});
