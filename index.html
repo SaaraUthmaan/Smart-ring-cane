@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Cane Ring</title>
-<meta name="claude:search" content="An interactive demo of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. A live mode uses the phone camera and on-device object detection to describe real surroundings. Like an assistive technology prototype demo or a wearable device mock-up.">
+<meta name="claude:search" content="An interactive demo of a discreet 3D-printed ring that clips onto a white cane and speaks short obstacle descriptions. Press the ring's single button to hear what is ahead, double-press to switch modes, or hold to turn it off, while walking a top-down route past benches, curbs and signs. Settings choose the ring finish, how much it says, and voice or vibration. A live mode uses the phone camera and on-device object detection to describe real surroundings. Headings, a skip link and screen reader descriptions make it usable with NVDA, JAWS, TalkBack and VoiceOver. Like an assistive technology prototype demo or a wearable device mock-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -31,10 +31,15 @@ button:hover{border-color:var(--ink)}
 .pan{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:18px}
 .mut{color:var(--mut)}
 .small{font-size:14px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:16px;top:-80px;z-index:9;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700}
+.skip:focus{top:12px}
+.ph{font-size:20px;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#ring-panel">Skip to the cane and ring controls</a>
 
 <style>
 header{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between;padding-bottom:8px}
@@ -48,13 +53,14 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
     <h1>Smart cane ring</h1>
     <p>A 3D-printed ring that clips onto the cane you already own. It suggests what's ahead; you decide where to go.</p>
   </div>
-  <p class="keys">Keyboard: <kbd>T</kbd> tap, <kbd>D</kbd> double-tap, <kbd>H</kbd> hold, <kbd>S</kbd> step, <kbd>W</kbd> walk</p>
+  <p class="keys">Shortcuts work while you are in the cane or route section: <kbd>T</kbd> tap, <kbd>D</kbd> double-tap, <kbd>H</kbd> hold, <kbd>S</kbd> step, <kbd>W</kbd> walk</p>
 </header>
 </div></div>
 
+<main>
 <style>
 .stage{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px;align-items:stretch}
-.dev{display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+.dev{display:grid;grid-template-rows:auto auto 1fr auto;gap:12px}
 .devtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:8px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
 .pill i{width:10px;height:10px;border-radius:50%;background:var(--mut)}
@@ -70,11 +76,11 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 .gest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .gest button{display:grid;gap:0;text-align:left;line-height:1.25;padding:8px 10px}
 .gest b{font-size:16px}.gest span{font-size:13px;color:var(--mut)}
-.route{display:grid;grid-template-rows:auto 1fr;gap:12px}
+.route{display:grid;grid-template-rows:auto auto 1fr auto;gap:12px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:16px}
 .bar .grow{flex:1 1 auto}
-#walkBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#walkBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fig{position:relative;min-height:440px;border-radius:12px;overflow:hidden;background:var(--grass)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .walk{fill:var(--walk)}
@@ -97,23 +103,24 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 body:not(.cam) #vid,body:not(.cam) #ov,body:not(.cam) #flipBtn,body:not(.cam) #camSel,body:not(.cam) #stopBtn,body:not(.cam) .camnote{display:none}
 body.cam #liveBtn,body.cam #scene,body.cam #stepBtn,body.cam #walkBtn,body.cam #resetBtn{display:none}
 body.cam .fig{background:#000}
-.live{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.live{background:#c8102e;color:#fff;border-color:#c8102e;font-weight:700}
 .camnote{font-size:14px;color:var(--mut);margin:0}
 #camSel{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:16px;max-width:100%}
-.route{grid-template-rows:auto 1fr auto}
+
 .canel{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.canebox{min-height:300px}}
 @media(max-width:420px){.gest{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="band" style="padding-top:20px"><div class="wrap">
 <div class="stage">
-  <section class="pan dev" aria-label="The cane and ring">
+  <section class="pan dev" id="ring-panel" tabindex="-1" aria-labelledby="h-ring">
+    <h2 class="ph" id="h-ring">Cane and ring</h2>
     <div class="devtop">
       <span class="pill on" id="pwr"><i></i><span id="pwrTxt">Ring on</span></span>
       <span class="pill" id="modePill">Mode: Ask me</span>
     </div>
     <div class="canebox">
-      <svg viewBox="0 0 300 440" preserveAspectRatio="xMidYMid meet" aria-hidden="false">
+      <svg viewBox="0 0 300 440" preserveAspectRatio="xMidYMid meet" role="group" aria-label="White cane with a red band near the tip and the ring just below the black handle">
         <defs>
           <linearGradient id="fin" x1="0" x2="1">
             <stop id="f1" offset="0" stop-color="#8d9096"/>
@@ -130,8 +137,8 @@ body.cam .fig{background:#000}
         <path d="M141 404h18v14a9 9 0 0 1-18 0z" fill="#2a2a2c"/>
         <rect x="118" y="18" width="64" height="160" rx="28" fill="url(#grip)"/>
         <g fill="#000" opacity=".25"><rect x="122" y="40" width="56" height="3" rx="1.5"/><rect x="122" y="52" width="56" height="3" rx="1.5"/><rect x="122" y="140" width="56" height="3" rx="1.5"/><rect x="122" y="152" width="56" height="3" rx="1.5"/></g>
-        <circle class="rip" id="rip1" cx="150" cy="202" r="30"/>
-        <circle class="rip" id="rip2" cx="150" cy="202" r="30" style="animation-delay:.18s"/>
+        <circle aria-hidden="true" class="rip" id="rip1" cx="150" cy="202" r="30"/>
+        <circle aria-hidden="true" class="rip" id="rip2" cx="150" cy="202" r="30" style="animation-delay:.18s"/>
         <g id="ring" tabindex="0" role="button" aria-label="Ring button, just below the handle. Tap to hear what's ahead, double-tap to change mode, hold to turn on or off.">
           <rect x="100" y="180" width="100" height="46" fill="transparent"/>
           <g class="band">
@@ -144,51 +151,54 @@ body.cam .fig{background:#000}
             <circle id="ledGlow" cx="164" cy="202" r="6" fill="transparent" opacity=".4"/><circle id="led" cx="164" cy="202" r="2.4" fill="transparent"/>
           </g>
         </g>
-        <path d="M172 202h56" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
-        <text x="234" y="198" font-size="15" fill="currentColor" font-weight="700">Ring</text>
-        <text x="234" y="216" font-size="13" fill="currentColor" opacity=".7">one button</text>
+        <path aria-hidden="true" d="M172 202h56" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
+        <text aria-hidden="true" x="234" y="198" font-size="15" fill="currentColor" font-weight="700">Ring</text>
+        <text aria-hidden="true" x="234" y="216" font-size="13" fill="currentColor" opacity=".7">one button</text>
       </svg>
     </div>
     <div class="gest" role="group" aria-label="Ring gestures">
-      <button id="gTap"><b>Tap</b><span>What's ahead?</span></button>
-      <button id="gDbl"><b>Double-tap</b><span>Next mode</span></button>
-      <button id="gHold"><b>Hold</b><span>Turn on or off</span></button>
+      <button id="gTap" aria-label="Tap: hear what's ahead"><b>Tap</b><span>What's ahead?</span></button>
+      <button id="gDbl" aria-label="Double-tap: next mode"><b>Double-tap</b><span>Next mode</span></button>
+      <button id="gHold" aria-label="Hold: turn the ring on or off"><b>Hold</b><span>Turn on or off</span></button>
     </div>
   </section>
 
-  <section class="pan route" aria-label="Walking route">
+  <section class="pan route" aria-labelledby="h-route">
+    <h2 class="ph" id="h-route">Route ahead</h2>
     <div class="bar">
-      <select id="scen" aria-label="Route" class="grow">
+      <label for="scen" class="sr">Sample route</label>
+      <select id="scen" class="grow">
         <option value="campus">Campus sidewalk</option>
         <option value="hall">Building hallway</option>
         <option value="cross">Street crossing</option>
       </select>
       <button id="liveBtn" class="live">Live camera</button>
       <button id="stepBtn">Step forward</button>
-      <button id="walkBtn" aria-pressed="false">Walk</button>
+      <button id="walkBtn">Walk</button>
       <button id="resetBtn">Restart</button>
       <select id="camSel" aria-label="Which camera"><option value="">Default camera</option></select>
       <button id="flipBtn">Switch camera</button>
       <button id="stopBtn">Back to routes</button>
     </div>
-    <div class="fig" id="fig"><svg id="scene" role="img" aria-label="Top-down view of the route ahead"></svg><video id="vid" playsinline muted></video><canvas id="ov" aria-hidden="true"></canvas><p id="camMsg" hidden></p></div>
+    <div class="fig" id="fig"><svg id="scene" role="img" aria-label="Top-down view of the route ahead"></svg><video id="vid" playsinline muted aria-label="Live camera view"></video><canvas id="ov" aria-hidden="true"></canvas><p id="camMsg" role="status" hidden></p></div>
     <p class="hint camnote">Live detection runs on the phone. It warns about anything it recognizes (people, chairs, bikes, cars, bags, bottles and about 80 everyday things), but not curbs or steps. To use a USB or plug-in camera, pick it from the camera list. Distances are rough estimates.</p>
   </section>
 </div>
 </div></div>
 
 <style>
-.cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:18px 22px}
+.cap{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:18px 22px}
 .cap .lbl{font-size:14px;opacity:.75;white-space:nowrap}
 #caption{font-size:clamp(19px,2.2vw,24px);line-height:1.3;font-weight:700;margin:0}
 #why{font-size:14px;opacity:.75;margin:4px 0 0}
 @media(max-width:600px){.cap{grid-template-columns:minmax(0,1fr);gap:4px}}
 </style>
 <div class="band" style="padding-top:0"><div class="wrap">
-  <div class="cap">
+  <section class="cap" aria-labelledby="h-said">
+    <h2 class="sr" id="h-said">What the ring said</h2>
     <span class="lbl" id="capLbl">Ring said</span>
     <div><p id="caption" aria-live="polite">Tap the ring to hear what's ahead.</p><p id="why">Ask me mode: the ring stays quiet until you ask.</p></div>
-  </div>
+  </section>
 </div></div>
 
 <style>
@@ -221,18 +231,19 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px}
       <p class="hint" id="detHint"></p>
     </fieldset>
     <fieldset><legend>Output</legend>
-      <div class="seg" id="outSeg"><button data-v="voice">Voice in earbud</button><button data-v="buzz">Vibration only</button></div>
+      <div class="seg" id="outSeg"><button data-v="voice">Voice in earbud</button><button data-v="buzz">Vibration only</button><button data-v="sr">Screen reader only</button></div>
       <label for="rate" class="rate" style="margin-top:10px"><span>Voice speed</span><span id="rateV">1.1×</span></label>
       <input id="rate" type="range" min="0.7" max="1.8" step="0.1" value="1.1">
     </fieldset>
     <fieldset><legend>Ring finish</legend>
       <div class="sw" id="sw"></div>
       <p class="hint" id="finName">Brushed silver</p>
-      <div class="seg" id="ledSeg" style="margin-top:8px" aria-label="Status light"><button data-v="off">Light off</button><button data-v="speak">Light while speaking</button></div>
+      <div class="seg" id="ledSeg" style="margin-top:8px" role="group" aria-label="Status light"><button data-v="off">Light off</button><button data-v="speak">Light while speaking</button></div>
     </fieldset>
   </div>
 </div></div>
 
+</main>
 <script>
 {
 const RANGE=5,AHEAD=3;
@@ -287,6 +298,7 @@ let talkT=null;
 function setTalk(on,ms){S.talking=on;clearTimeout(talkT);if(on&&ms)talkT=setTimeout(()=>setTalk(false),ms);paintRing();}
 function speaking(){try{return speechSynthesis.speaking}catch(e){return false}}
 function say(text,reason,near){
+  if(S.out==='sr'){show(text,reason);ripple(1);setTalk(true,1500);return}
   if(S.out==='voice'){show(text,reason);ripple(1);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;u.lang='en-US';u.onstart=()=>setTalk(true,Math.max(2000,text.length*90/S.rate));u.onend=u.onerror=()=>{if(!speaking())setTalk(false)};speechSynthesis.speak(u)}catch(e){}
     setTalk(true,Math.max(2000,text.length*90/S.rate));}
   else{const p=near<=1.5?3:near<=3?2:1;show(`${p} pulse${p>1?'s':''}: ${p===3?'very close':p===2?'close':'something ahead'}`,`Vibration only. In words: ${text}`,'Ring buzzed');ripple(Math.min(2,p));setTalk(true,1200);}}
@@ -315,8 +327,8 @@ function scan(lead,leadWhy){const lines=lead?[lead]:[],why=leadWhy?[leadWhy.repl
     if(S.mode==='heads'&&!o.warned&&inPath(o)&&d<=AHEAD){o.warned=true;lines.push(phrase(o,d));why.push('In your path within 3 meters');near=Math.min(near,d)}}
   if(lines.length)say(lines.join(' '),[...new Set(why)].join('; ')+'.',near);}
 let timer=null;
-function stopWalk(){clearInterval(timer);timer=null;S.walking=false;$('walkBtn').setAttribute('aria-pressed','false');$('walkBtn').textContent='Walk'}
-function walk(){if(S.cam)return;if(S.walking){stopWalk();return}if(S.pos>=ROUTES[S.route].len)loadRoute();S.walking=true;$('walkBtn').setAttribute('aria-pressed','true');$('walkBtn').textContent='Pause';timer=setInterval(step,S.mode==='desc'?1500:1100);}
+function stopWalk(){clearInterval(timer);timer=null;S.walking=false;$('walkBtn').classList.remove('on');$('walkBtn').textContent='Walk'}
+function walk(){if(S.cam)return;if(S.walking){stopWalk();return}if(S.pos>=ROUTES[S.route].len)loadRoute();S.walking=true;$('walkBtn').classList.add('on');$('walkBtn').textContent='Pause';timer=setInterval(step,S.mode==='desc'?1500:1100);}
 
 const sc=$('scene');
 function draw(){if(S.cam)return;const W=sc.clientWidth,H=sc.clientHeight;if(!W||!H)return;const narrow=W<520;
@@ -334,7 +346,9 @@ function draw(){if(S.cam)return;const W=sc.clientWidth,H=sc.clientHeight;if(!W||
     o.push(`<text class="ol ${cls==='in'?'':'dim'}" x="${lx}" y="${y+5}" text-anchor="${left?'end':'start'}">${esc(nm)}</text>`)}
   o.push(`<line class="canel" x1="${mid+6}" y1="${uy-4}" x2="${mid+22}" y2="${uy-40}"/><circle class="me" cx="${mid}" cy="${uy}" r="12"/>`);
   o.push(`<text class="tt" x="${mid}" y="${uy+32}" text-anchor="middle">You · ${S.pos.toFixed(1)} of ${ROUTES[S.route].len} m</text>`);
-  sc.innerHTML=o.join('');}
+  sc.innerHTML=o.join('');
+  const ahead=S.obs.map(b=>[b,b.at-S.pos]).filter(([b,d])=>d>0&&d<=RANGE).sort((a,b)=>a[1]-b[1]);
+  sc.setAttribute('aria-label',`Route map. You are ${S.pos.toFixed(1)} of ${ROUTES[S.route].len} meters along the ${$('scen').selectedOptions[0].text.toLowerCase()}. `+(!S.on?'The ring is off.':ahead.length?'Within 5 meters: '+ahead.map(([b,d])=>`${b.n}, ${Math.max(1,Math.round(d))} meters ${dir(b.lat)}`).join('; ')+'.':'Nothing within 5 meters.'));}
 const sceneRO=new ResizeObserver(draw);sceneRO.observe(sc);
 
 /* Live camera: real on-device object detection (TensorFlow.js COCO-SSD) */
@@ -382,6 +396,7 @@ function track(p,v){const W=v.videoWidth,H=v.videoHeight;if(!W||!S.cam)return;co
     g.strokeStyle=hot?'#ff3b4f':'rgba(255,255,255,.8)';g.strokeRect(bx,by,bw,bh);
     const t=`${o.n} · about ${Math.round(o.d)} m · ${Math.round(o.c*100)}%`,th=fs+12,ty=Math.max(0,by-th);
     g.fillStyle=hot?'#ff3b4f':'rgba(0,0,0,.7)';g.fillRect(bx,ty,g.measureText(t).width+14,th);g.fillStyle='#fff';g.fillText(t,bx+7,ty+fs+3)}
+  $('vid').setAttribute('aria-label','Live camera view. '+(S.live.length?'Recognized: '+S.live.map(o=>`${o.n}, about ${Math.round(o.d)} meters ${dir(o.lat)}`).join('; ')+'.':'Nothing recognized.'));
   if(S.on)liveScan();}
 function liveScan(lead,leadWhy){if(!lead&&speaking())return;const now=Date.now(),lines=lead?[lead]:[],why=leadWhy?[leadWhy.replace(/\.$/,'')]:[];let near=9,n=0;
   for(const o of [...S.live].sort((a,b)=>a.d-b.d)){if(o.d>RANGE)continue;
@@ -414,7 +429,7 @@ $('liveBtn').onclick=()=>{closeStream();startCam()};
 $('stopBtn').onclick=()=>{stopCam();show('Camera off.','Back to the sample routes. Walk or step forward.','Screen only')};
 $('camSel').addEventListener('change',async e=>{S.devId=e.target.value;closeStream();try{await openStream();camMsg('');seenAt={};warnAt={}}catch(err){camMsg(camErr(err))}});
 $('scen').addEventListener('change',e=>{camMsg('');const v=e.target.value;if(S.cam)stopCam();S.route=v;loadRoute();show('New route loaded.','Walk or step forward.','Screen only')});
-document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{if(!e.target.closest||!e.target.closest('.stage')||e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
   const f={t:tap,d:cycle,h:power,s:step,w:walk}[k];if(f&&!(k==='t'&&e.target===ring)){e.preventDefault();f()}});
 
 segSet('detSeg','full');$('detHint').textContent=DET.full;segSet('outSeg','voice');segSet('ledSeg','off');
